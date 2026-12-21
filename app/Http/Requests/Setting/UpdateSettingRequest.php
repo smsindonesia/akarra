@@ -20,6 +20,7 @@ class UpdateSettingRequest extends FormRequest
             'settings.*.key' => ['required', 'string', 'max:120'],
             'settings.*.locale' => ['required', Rule::in(['id', 'en'])],
             'settings.*.value' => ['present'],
+            'auto_translate' => ['sometimes', 'boolean'],
             'settings.*.type' => ['nullable', Rule::in(['string', 'html', 'json', 'boolean', 'integer'])],
         ];
     }

@@ -2,6 +2,7 @@ import Button from '../atoms/Button'
 import Figure from '../atoms/Figure'
 import SectionHead from '../molecules/SectionHead'
 import useReveal from '../../hooks/useReveal'
+import { youtubeEmbedUrl, youtubeId } from '../../lib/youtube'
 
 /**
  * Section video lebar dengan judul & subjudul rata tengah di atasnya —
@@ -11,9 +12,11 @@ import useReveal from '../../hooks/useReveal'
  * (belum ada video, jadi tidak ada apa pun yang bisa diputar). Begitu admin
  * mengunggah video, elemen <video> diputar otomatis (bisu, sesuai kebijakan
  * autoplay browser) dan berulang — pengunjung tidak perlu klik apa pun.
+ * `video` juga boleh berupa link YouTube — ditampilkan sebagai embed YouTube.
  */
 export default function StoryFeature({ title, body, image, video, ctaLabel, ctaTo }) {
   const ref = useReveal()
+  const ytId = youtubeId(video)
 
   return (
     <section className="section">
@@ -21,7 +24,19 @@ export default function StoryFeature({ title, body, image, video, ctaLabel, ctaT
         <SectionHead title={title} body={body} align="center" />
 
         <div className="relative mt-16 overflow-hidden">
-          {video ? (
+          {ytId ? (
+            <div className="relative aspect-[16/9] w-full bg-ink md:aspect-[16/9.5]">
+              <iframe
+                src={youtubeEmbedUrl(ytId)}
+                title={title || 'Video'}
+                loading="lazy"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            </div>
+          ) : video ? (
             <video
               src={video}
               poster={image}

@@ -6,6 +6,9 @@ const MAX_PHOTOS = 10
 const SLIDE_INTERVAL_MS = 3000
 const DRAG_THRESHOLD_PX = 50
 const SPACING_PERCENT = 62
+// Gerakan kecil di bawah ini dianggap klik, bukan geser — supaya tombol
+// panah & klik foto samping tetap berfungsi.
+const DRAG_START_PX = 6
 
 /** Jarak berputar terpendek (bisa negatif) dari `current` ke index `i`, hasilnya dipakai untuk transform tiap slide — inilah yang membuat loop dari foto terakhir ke foto pertama terasa mulus, bukan lompat. */
 function circularOffset(i, current, length) {
@@ -32,7 +35,7 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
   const [paused, setPaused] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [dragPercent, setDragPercent] = useState(0)
-  const dragRef = useRef({ startX: 0, width: 1 })
+  const dragRef = useRef({ startX: 0, width: 1, pointerId: null, active: false })
   const containerRef = useRef(null)
   const reducedMotionRef = useRef(false)
 
@@ -42,9 +45,12 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
 
   // Reset ke slide pertama kalau daftar gambarnya berganti (mis. admin baru
   // saja mengubah galeri, atau berpindah halaman).
+  // Dibandingkan per isi (bukan per referensi array) — array baru dengan isi
+  // sama di setiap render tidak boleh me-reset slide ke awal.
+  const imagesKey = images.join('|')
   useEffect(() => {
     setIndex(0)
-  }, [images])
+  }, [imagesKey])
 
   useEffect(() => {
     if (photos.length <= 1 || paused || reducedMotionRef.current) return undefined
@@ -63,7 +69,19 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
   }
 
   const endDrag = (deltaXOverride) => {
-    const deltaX = deltaXOverride ?? (dragPercent / 100) * dragRef.current.width
+    const wasDragging = dragRef.current.active
+    dragRef.current.active = false
+    dragRef.current.pointerId = null
+
+    if (!wasDragging) return
+    dragRef.current.suppressClick = true
+    setTimeout(() => {
+      dragRef.current.suppressClick = false
+    }, 0)
+
+    // Dibaca dari ref, bukan state: kalau geser cepat, pointerup bisa datang
+    // sebelum state dragPercent sempat ter-render.
+    const deltaX = deltaXOverride ?? dragRef.current.deltaX ?? 0
 
     if (deltaX <= -DRAG_THRESHOLD_PX) {
       goTo(index + 1)
@@ -73,21 +91,43 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
 
     setDragging(false)
     setDragPercent(0)
-    setPaused(false)
+    // Kursor masih di atas galeri → tetap jeda (sama seperti hover biasa).
+    setPaused(dragRef.current.hovering === true)
   }
 
+  // Pointer belum "ditangkap" saat ditekan: kalau langsung ditangkap,
+  // klik pada tombol panah/foto samping dialihkan ke container dan
+  // onClick tombol tidak pernah terpanggil (ini penyebab tombol slide
+  // tidak berfungsi). Drag baru dimulai setelah jari/kursor bergeser.
   const onPointerDown = (e) => {
     if (photos.length <= 1) return
-    dragRef.current = { startX: e.clientX, width: containerRef.current?.offsetWidth || 1 }
-    setDragging(true)
-    setPaused(true)
-    e.currentTarget.setPointerCapture?.(e.pointerId)
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (e.target.closest?.('[data-gallery-control]')) return
+    dragRef.current = {
+      ...dragRef.current,
+      startX: e.clientX,
+      width: containerRef.current?.offsetWidth || 1,
+      pointerId: e.pointerId,
+      active: false,
+      deltaX: 0,
+    }
   }
 
   const onPointerMove = (e) => {
-    if (!dragging) return
-    const deltaX = e.clientX - dragRef.current.startX
-    setDragPercent((deltaX / dragRef.current.width) * 100)
+    const drag = dragRef.current
+    if (drag.pointerId !== e.pointerId) return
+    const deltaX = e.clientX - drag.startX
+
+    if (!drag.active) {
+      if (Math.abs(deltaX) < DRAG_START_PX) return
+      drag.active = true
+      setDragging(true)
+      setPaused(true)
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    }
+
+    drag.deltaX = deltaX
+    setDragPercent((deltaX / drag.width) * 100)
   }
 
   const onKeyDown = (e) => {
@@ -105,10 +145,15 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
       aria-label={alt}
       tabIndex={0}
       className="relative w-full touch-pan-y select-none overflow-hidden outline-none [perspective:1400px]"
-      onMouseEnter={() => setPaused(true)}
+      onMouseEnter={() => {
+        dragRef.current.hovering = true
+        setPaused(true)
+      }}
       onMouseLeave={() => {
+        dragRef.current.hovering = false
         setPaused(false)
-        if (dragging) endDrag(0)
+        if (dragRef.current.active) endDrag(0)
+        else dragRef.current.pointerId = null
       }}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
@@ -117,6 +162,13 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
       onPointerMove={onPointerMove}
       onPointerUp={() => endDrag()}
       onPointerCancel={() => endDrag(0)}
+      onClickCapture={(e) => {
+        // Klik yang muncul di akhir gerakan geser jangan dianggap klik foto.
+        if (dragRef.current.suppressClick) {
+          e.stopPropagation()
+          dragRef.current.suppressClick = false
+        }
+      }}
     >
       <div
         className="relative mx-auto aspect-[16/10] [transform-style:preserve-3d]"
@@ -159,6 +211,7 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
         <>
           <button
             type="button"
+            data-gallery-control
             onClick={() => goTo(index - 1)}
             aria-label="Foto sebelumnya"
             className="absolute left-1 top-1/2 z-[200] grid h-9 w-9 -translate-y-1/2 place-items-center border border-ink/20 bg-canvas/80 text-ink backdrop-blur-sm transition-colors hover:bg-canvas md:left-3"
@@ -167,6 +220,7 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
           </button>
           <button
             type="button"
+            data-gallery-control
             onClick={() => goTo(index + 1)}
             aria-label="Foto berikutnya"
             className="absolute right-1 top-1/2 z-[200] grid h-9 w-9 -translate-y-1/2 place-items-center border border-ink/20 bg-canvas/80 text-ink backdrop-blur-sm transition-colors hover:bg-canvas md:right-3"

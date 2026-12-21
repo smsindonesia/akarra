@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Setting\UpdateSettingRequest;
 use App\Models\Setting;
 use App\Services\HtmlSanitizerService;
+use App\Services\TranslationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,19 @@ class SettingController extends Controller
 
     private const GALLERY_KEY_PATTERN = '/gallery/i';
 
-    public function __construct(private readonly HtmlSanitizerService $sanitizer) {}
+    /**
+     * Field yang isinya bukan kalimat (nama diri, link, kode) — tidak
+     * diterjemahkan; kalau diubah, nilainya disalin apa adanya ke bahasa lain.
+     */
+    private const LITERAL_KEY_PATTERN = '/^(name|url|path|href|link|slug|icon|platform|email|whatsapp|twitter_handle|site_name)$/i';
+
+    /** Antrian teks yang akan diterjemahkan dalam satu kali simpan. */
+    private array $queue = [];
+
+    public function __construct(
+        private readonly HtmlSanitizerService $sanitizer,
+        private readonly TranslationService $translator,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -52,28 +65,228 @@ class SettingController extends Controller
      */
     public function update(UpdateSettingRequest $request): RedirectResponse
     {
-        DB::transaction(function () use ($request) {
-            foreach ($request->validated('settings') as $item) {
-                $type = $item['type'] ?? 'string';
-                $rawValue = $item['value'];
+        $items = array_map(function (array $item) {
+            $item['type'] = $item['type'] ?? 'string';
 
-                $value = match ($type) {
-                    'json' => json_encode($rawValue, JSON_UNESCAPED_UNICODE),
-                    'html' => $this->sanitizer->plain(is_string($rawValue) ? $rawValue : ''),
-                    'boolean' => $rawValue ? '1' : '0',
-                    default => is_scalar($rawValue) ? (string) $rawValue : json_encode($rawValue),
-                };
+            if ($item['type'] === 'html') {
+                $item['value'] = $this->sanitizer->plain(is_string($item['value']) ? $item['value'] : '');
+            }
+
+            return $item;
+        }, $request->validated('settings'));
+
+        // Terjemahan dihitung SEBELUM transaksi: memanggil layanan luar di
+        // dalam transaksi DB bisa menahan kunci tabel lama. Kalau layanan
+        // terjemahan gagal, simpanan tetap jalan — hanya bahasa lain yang
+        // tidak ikut diperbarui, dan admin diberi tahu.
+        $mirrors = [];
+        $warning = null;
+
+        if ($request->boolean('auto_translate')) {
+            try {
+                $mirrors = $this->buildTranslations($items);
+            } catch (\Throwable $e) {
+                report($e);
+                $mirrors = [];
+                $warning = 'Perubahan tersimpan, tapi terjemahan otomatis gagal (layanan terjemahan tidak bisa dihubungi). Bahasa lain belum ikut berubah — coba simpan lagi nanti atau isi manual.';
+            }
+        }
+
+        DB::transaction(function () use ($items, $mirrors) {
+            foreach ($items as $index => $item) {
+                $type = $item['type'];
+                $rawValue = $item['value'];
 
                 Setting::updateOrCreate(
                     ['group' => $item['group'], 'key' => $item['key'], 'locale' => $item['locale']],
-                    ['value' => $value, 'type' => $type],
+                    ['value' => $this->encode($type, $rawValue), 'type' => $type],
                 );
 
-                $this->propagateMediaToOtherLocale($item, $type, $rawValue);
+                if (array_key_exists($index, $mirrors)) {
+                    Setting::updateOrCreate(
+                        ['group' => $item['group'], 'key' => $item['key'], 'locale' => $this->otherLocale($item['locale'])],
+                        ['value' => $this->encode($type, $mirrors[$index]), 'type' => $type],
+                    );
+                } else {
+                    $this->propagateMediaToOtherLocale($item, $type, $rawValue);
+                }
             }
         });
 
-        return back()->with('success', 'Perubahan tersimpan dan langsung tampil di situs.');
+        if ($warning) {
+            return back()->with('error', $warning);
+        }
+
+        $message = $request->boolean('auto_translate') && $mirrors !== []
+            ? 'Perubahan tersimpan dan sudah diterjemahkan otomatis ke '.($items[0]['locale'] === 'id' ? 'English' : 'Indonesia').'.'
+            : 'Perubahan tersimpan dan langsung tampil di situs.';
+
+        return back()->with('success', $message);
+    }
+
+    private function encode(string $type, mixed $rawValue): string
+    {
+        return match ($type) {
+            'json' => json_encode($rawValue, JSON_UNESCAPED_UNICODE),
+            'boolean' => $rawValue ? '1' : '0',
+            default => is_scalar($rawValue) ? (string) $rawValue : json_encode($rawValue),
+        };
+    }
+
+    private function otherLocale(string $locale): string
+    {
+        return $locale === 'id' ? 'en' : 'id';
+    }
+
+    /**
+     * Menyusun nilai baru untuk bahasa lain dari setiap field yang BERUBAH.
+     * Hanya teks yang berubah yang diterjemahkan; teks lain di bahasa lain
+     * (mis. terjemahan yang sudah dirapikan manual) dibiarkan.
+     *
+     * @return array<int, mixed> index item => nilai untuk locale lain
+     */
+    private function buildTranslations(array $items): array
+    {
+        $this->queue = [];
+        $planned = [];
+
+        foreach ($items as $index => $item) {
+            if (! in_array($item['type'], ['string', 'html', 'json'], true)) {
+                continue;
+            }
+
+            $where = ['group' => $item['group'], 'key' => $item['key']];
+            $oldRow = Setting::query()->where($where + ['locale' => $item['locale']])->first();
+            $targetRow = Setting::query()->where($where + ['locale' => $this->otherLocale($item['locale'])])->first();
+
+            $old = $oldRow?->castValue();
+            $target = $targetRow?->castValue();
+            $new = $item['value'];
+
+            $unchanged = json_encode($new, JSON_UNESCAPED_UNICODE) === json_encode($old, JSON_UNESCAPED_UNICODE);
+
+            if ($unchanged && $targetRow !== null) {
+                continue;
+            }
+
+            $planned[$index] = $this->plan($new, $old, $target, $item['key']);
+        }
+
+        if ($this->queue === []) {
+            return $planned;
+        }
+
+        $from = $items[0]['locale'];
+        $translated = $this->translator->translateMany(array_values($this->queue), $from, $this->otherLocale($from));
+        $byToken = array_combine(array_keys($this->queue), $translated);
+
+        return array_map(fn ($value) => $this->fillTokens($value, $byToken), $planned);
+    }
+
+    /**
+     * Berjalan rekursif mengikuti struktur nilai sumber. Teks yang perlu
+     * diterjemahkan diganti token sementara (diisi setelah semua teks
+     * diterjemahkan sekaligus).
+     */
+    private function plan(mixed $new, mixed $old, mixed $target, ?string $key): mixed
+    {
+        if ($key !== null && ($this->isMediaKey($key) || preg_match(self::LITERAL_KEY_PATTERN, $key) === 1)) {
+            // Media & nilai literal: sama untuk kedua bahasa. Kalau tidak
+            // berubah, nilai bahasa lain dibiarkan.
+            return $new === $old && $target !== null ? $target : $new;
+        }
+
+        if (is_string($new)) {
+            $targetEmpty = ! is_string($target) || trim($target) === '';
+
+            if ($new === $old && ! $targetEmpty) {
+                return $target;
+            }
+
+            return $this->isTranslatableText($new) ? $this->enqueue($new) : $new;
+        }
+
+        if (! is_array($new)) {
+            return $new === $old && $target !== null ? $target : $new;
+        }
+
+        if (array_is_list($new)) {
+            $isObjectList = collect($new)->contains(fn ($item) => is_array($item));
+
+            if (! $isObjectList) {
+                // Daftar teks (poin, misi): kalau berubah, diterjemahkan ulang
+                // seluruhnya supaya urutan & jumlah barisnya tetap sama.
+                if ($new === $old && is_array($target) && $target !== []) {
+                    return $target;
+                }
+
+                return array_map(
+                    fn ($line) => is_string($line) && $this->isTranslatableText($line) ? $this->enqueue($line) : $line,
+                    $new,
+                );
+            }
+
+            // Daftar kartu: dicocokkan per posisi kalau jumlahnya sama di
+            // ketiga versi; kalau ada kartu ditambah/dihapus, semua kartu
+            // diterjemahkan ulang supaya tidak ada yang tertukar.
+            $aligned = is_array($old) && array_is_list($old) && count($old) === count($new)
+                && is_array($target) && array_is_list($target) && count($target) === count($new);
+
+            $result = [];
+
+            foreach ($new as $i => $item) {
+                $result[$i] = $this->plan($item, $aligned ? $old[$i] : null, $aligned ? $target[$i] : null, null);
+            }
+
+            return $result;
+        }
+
+        $result = [];
+
+        foreach ($new as $k => $v) {
+            $result[$k] = $this->plan(
+                $v,
+                is_array($old) ? ($old[$k] ?? null) : null,
+                is_array($target) ? ($target[$k] ?? null) : null,
+                (string) $k,
+            );
+        }
+
+        return $result;
+    }
+
+    private function enqueue(string $text): string
+    {
+        $token = "\u{0}TR".count($this->queue)."\u{0}";
+        $this->queue[$token] = $text;
+
+        return $token;
+    }
+
+    private function fillTokens(mixed $value, array $byToken): mixed
+    {
+        if (is_string($value)) {
+            return $byToken[$value] ?? $value;
+        }
+
+        if (is_array($value)) {
+            return array_map(fn ($v) => $this->fillTokens($v, $byToken), $value);
+        }
+
+        return $value;
+    }
+
+    /** Teks berisi huruf dan bukan link/email/akun — layak diterjemahkan. */
+    private function isTranslatableText(string $text): bool
+    {
+        $text = trim($text);
+
+        if ($text === '' || ! preg_match('/\p{L}/u', $text)) {
+            return false;
+        }
+
+        return ! preg_match('~^(https?://|www\.|/|@|mailto:|tel:)~i', $text)
+            && ! filter_var($text, FILTER_VALIDATE_EMAIL);
     }
 
     /**

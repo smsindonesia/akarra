@@ -35,6 +35,16 @@ return [
         ],
     ],
 
+    // Terjemahan otomatis konten halaman (panel admin). driver: auto|google|deepl.
+    // auto = pakai DeepL kalau DEEPL_API_KEY diisi, selain itu Google gratis.
+    'translation' => [
+        'driver' => env('TRANSLATION_DRIVER', 'auto'),
+    ],
+
+    'deepl' => [
+        'key' => env('DEEPL_API_KEY'),
+    ],
+
     'tavily' => [
         'key' => env('TAVILY_API_KEY'),
         'base_url' => env('TAVILY_BASE_URL', 'https://api.tavily.com'),

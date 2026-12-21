@@ -111,6 +111,18 @@ export default function SettingsIndex({ settings, activeGroup, activeLocale }) {
   const [saving, setSaving] = useState(false)
   const [savedMessage, setSavedMessage] = useState(null)
   const [saveError, setSaveError] = useState(false)
+  const [saveWarning, setSaveWarning] = useState(null)
+
+  // Terjemahan otomatis ke bahasa lain saat menyimpan. Pilihan admin
+  // diingat di browser ini.
+  const [autoTranslate, setAutoTranslate] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return window.localStorage.getItem('akarra.autoTranslate') !== '0'
+  })
+  const toggleAutoTranslate = (on) => {
+    setAutoTranslate(on)
+    window.localStorage.setItem('akarra.autoTranslate', on ? '1' : '0')
+  }
 
   // Foto/video ter-upload ke server begitu dipilih (lihat ImageField/VideoField),
   // tapi baru benar-benar melekat ke konten setelah "Simpan" ditekan — draft di
@@ -140,6 +152,7 @@ export default function SettingsIndex({ settings, activeGroup, activeLocale }) {
 
   useEffect(() => {
     setSavedMessage(null)
+    setSaveWarning(null)
   }, [activeGroup, activeLocale])
 
   // Tutup/refresh tab, atau navigasi Inertia ke halaman lain (ganti grup,
@@ -196,16 +209,27 @@ export default function SettingsIndex({ settings, activeGroup, activeLocale }) {
     setSaving(true)
     savingRef.current = true
     setSavedMessage(null)
+    setSaveWarning(null)
     setSaveError(false)
 
     router.put(
       route('admin.settings.update'),
-      { settings: items },
+      { settings: items, auto_translate: autoTranslate },
       {
         preserveScroll: true,
-        onSuccess: () => {
+        onSuccess: (page) => {
           savedRef.current = draft
-          setSavedMessage(`Tersimpan. Halaman ${schema.title} (${activeLocale === 'en' ? 'English' : 'Indonesia'}) sudah diperbarui di situs.`)
+          const flash = page.props.flash ?? {}
+          if (flash.error) {
+            setSaveWarning(flash.error)
+            return
+          }
+          const other = activeLocale === 'en' ? 'Indonesia' : 'English'
+          setSavedMessage(
+            autoTranslate
+              ? `Tersimpan. Halaman ${schema.title} sudah diperbarui; teks yang diubah ikut diterjemahkan ke ${other}.`
+              : `Tersimpan. Halaman ${schema.title} (${activeLocale === 'en' ? 'English' : 'Indonesia'}) sudah diperbarui di situs.`,
+          )
         },
         onError: () => setSaveError(true),
         onFinish: () => {
@@ -303,7 +327,20 @@ export default function SettingsIndex({ settings, activeGroup, activeLocale }) {
             </button>
           ))}
         </div>
-        <span className="text-[12px] text-muted">Teks diisi terpisah per bahasa. Foto & video otomatis dipakai di kedua bahasa.</span>
+        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] text-ink">
+          <input
+            type="checkbox"
+            checked={autoTranslate}
+            onChange={(e) => toggleAutoTranslate(e.target.checked)}
+            className="h-4 w-4 rounded border-ink/30 text-gold focus:ring-gold"
+          />
+          Terjemahkan otomatis ke {activeLocale === 'en' ? 'Indonesia' : 'English'}
+        </label>
+        <span className="basis-full text-[12px] text-muted">
+          {autoTranslate
+            ? `Saat disimpan, teks yang Anda ubah otomatis diterjemahkan ke ${activeLocale === 'en' ? 'Indonesia' : 'English'}. Teks lain yang tidak diubah tetap seperti semula. Foto & video dipakai di kedua bahasa.`
+            : 'Teks diisi terpisah per bahasa. Foto & video otomatis dipakai di kedua bahasa.'}
+        </span>
       </div>
 
       {/* Lompat ke bagian */}
@@ -393,6 +430,8 @@ export default function SettingsIndex({ settings, activeGroup, activeLocale }) {
               ? 'Menyimpan…'
               : saveError
                 ? <span className="text-red-700">Gagal menyimpan. Periksa koneksi lalu coba lagi.</span>
+                : saveWarning && !isDirty
+                  ? <span className="text-amber-800">{saveWarning}</span>
                 : isDirty
                   ? 'Ada perubahan yang belum disimpan.'
                   : (savedMessage ?? 'Semua perubahan sudah tersimpan.')}
