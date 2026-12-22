@@ -59,6 +59,26 @@ export const translations = {
   articleRelated: { id: 'Artikel terkait', en: 'Related articles' },
   articleBackToList: { id: 'Kembali ke Artikel', en: 'Back to Articles' },
 
+  servicesInquire: { id: 'Konsultasikan Kebutuhan Anda', en: 'Inquire for Bespoke Solutions' },
+
+  productsViewCollection: { id: 'Lihat Koleksi', en: 'View Collection' },
+  productsViewWhitepaper: { id: 'Baca Whitepaper', en: 'View Whitepaper' },
+  productsScaleImpact: { id: 'Perluas Dampak Anda', en: 'Scale Your Impact' },
+
+  productsBespokeEyebrow: { id: 'Koleksi Eksklusif', en: 'Bespoke Collections' },
+  productsLabsEyebrow: { id: 'Portofolio Kreatif', en: 'Creative Portfolios' },
+  productsDigitalEyebrow: { id: 'Dampak Digital', en: 'Digital Impact' },
+
+  ecoStoryEyebrow: { id: 'Cerita Kami', en: 'Our Story' },
+  ecoPhilosophyEyebrow: { id: 'Filosofi', en: 'Philosophy' },
+  ecoEthosEyebrow: { id: 'Etos & Integritas', en: 'Ethos & Integrity' },
+  ecoStandardTitle: { id: 'Standar AKARRA', en: 'The AKARRA Standard' },
+  ecoValuesEyebrow: { id: 'Nilai', en: 'Values' },
+  ecoValuesTitle: { id: 'Lima Nilai yang Kami Pegang', en: 'Five Values We Hold' },
+  ecoForwardEyebrow: { id: 'Melangkah ke Depan', en: 'Looking Forward' },
+
+  foundersLegacyTitle: { id: 'Membangun Warisan', en: 'Building Legacies' },
+
   homeGalleryEyebrow: { id: 'Di Balik Layar', en: 'Behind the Scenes' },
   homeGalleryTitle: { id: 'Momen dari Setiap Kolaborasi', en: 'Moments from Every Collaboration' },
   homeGalleryCta: { id: 'Lihat galeri', en: 'View the Gallery' },

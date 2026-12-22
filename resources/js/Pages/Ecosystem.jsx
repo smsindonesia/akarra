@@ -12,29 +12,52 @@ import StatementBlock from '../components/organisms/StatementBlock'
 import ValuesGrid from '../components/organisms/ValuesGrid'
 import Seo from '../components/atoms/Seo'
 import PublicLayout from '../Layouts/PublicLayout'
+import { useLanguage } from '../context/LanguageContext'
 import { useContent } from '../hooks/useContent'
 import { breadcrumbJsonLd } from '../lib/seo'
 
-const pillarCards = [
-  {
-    name: 'Fashion & Atelier',
-    body: 'Bespoke craftsmanship that transcends seasonal trends. Our atelier focuses on archival quality, utilizing rare textiles and ancestral techniques to redefine modern luxury.',
-    linkLabel: 'Explore Atelier',
-  },
-  {
-    name: 'Creative Direction',
-    body: 'The visual soul of our ecosystem. We curate environments and narratives that resonate with intellectual depth, ensuring every brand touchpoint is a masterpiece of intent.',
-    linkLabel: 'View Portfolio',
-  },
-  {
-    name: 'Strategic Advocacy',
-    body: 'High-stakes advertising for the discerning. We deploy precision-engineered campaigns that communicate prestige without volume, reaching the global elite through subtle, impactful resonance.',
-    linkLabel: 'Strategic Services',
-  },
-]
+// Teks kartu pilar belum ada di Kelola Halaman, jadi disimpan per bahasa di
+// sini supaya versi ID tidak menampilkan copy berbahasa Inggris.
+const pillarCards = {
+  en: [
+    {
+      name: 'Fashion & Atelier',
+      body: 'Bespoke craftsmanship that transcends seasonal trends. Our atelier focuses on archival quality, utilizing rare textiles and ancestral techniques to redefine modern luxury.',
+      linkLabel: 'Explore Atelier',
+    },
+    {
+      name: 'Creative Direction',
+      body: 'The visual soul of our ecosystem. We curate environments and narratives that resonate with intellectual depth, ensuring every brand touchpoint is a masterpiece of intent.',
+      linkLabel: 'View Portfolio',
+    },
+    {
+      name: 'Strategic Advocacy',
+      body: 'High-stakes advertising for the discerning. We deploy precision-engineered campaigns that communicate prestige without volume, reaching the global elite through subtle, impactful resonance.',
+      linkLabel: 'Strategic Services',
+    },
+  ],
+  id: [
+    {
+      name: 'Fashion & Atelier',
+      body: 'Keahlian tangan yang melampaui tren musiman. Atelier kami mengutamakan kualitas bernilai arsip, memadukan tekstil langka dan teknik warisan untuk memaknai ulang kemewahan modern.',
+      linkLabel: 'Jelajahi Atelier',
+    },
+    {
+      name: 'Creative Direction',
+      body: 'Jiwa visual ekosistem kami. Kami merancang ruang dan narasi yang berbobot, memastikan setiap titik sentuh brand lahir dari niat yang matang.',
+      linkLabel: 'Lihat Portofolio',
+    },
+    {
+      name: 'Strategic Advocacy',
+      body: 'Periklanan bernilai tinggi bagi audiens yang selektif. Kampanye kami dirancang presisi untuk menyampaikan prestise tanpa harus berteriak, menjangkau kalangan atas lewat resonansi yang halus namun berdampak.',
+      linkLabel: 'Layanan Strategis',
+    },
+  ],
+}
 
 export default function Ecosystem({ canonicalUrl }) {
   const { get, list } = useContent()
+  const { t, language } = useLanguage()
 
   return (
     <>
@@ -59,7 +82,7 @@ export default function Ecosystem({ canonicalUrl }) {
       <section className="section pt-0">
         <div className="shell">
           <SectionHead
-            eyebrow="Cerita Kami"
+            eyebrow={t('ecoStoryEyebrow')}
             title={get('ecosystem', 'story_title')}
             body={get('ecosystem', 'story_body')}
             align="center"
@@ -73,7 +96,7 @@ export default function Ecosystem({ canonicalUrl }) {
       <section className="section">
         <div className="shell">
           <SectionHead
-            eyebrow="Filosofi"
+            eyebrow={t('ecoPhilosophyEyebrow')}
             title={get('ecosystem', 'philosophy_title')}
             body={get('ecosystem', 'philosophy_body')}
             align="center"
@@ -92,7 +115,7 @@ export default function Ecosystem({ canonicalUrl }) {
       <section className="section pt-0">
         <div className="shell">
           <div className="grid gap-6 md:grid-cols-3">
-            {pillarCards.map((card) => (
+            {(pillarCards[language] ?? pillarCards.id).map((card) => (
               <ServiceCard key={card.name} name={card.name} body={card.body} linkLabel={card.linkLabel} to={route('services')} />
             ))}
           </div>
@@ -102,9 +125,9 @@ export default function Ecosystem({ canonicalUrl }) {
       <section className="section">
         <div className="shell grid gap-14 md:grid-cols-2 md:gap-20">
           <div>
-            <Eyebrow>Ethos &amp; Integrity</Eyebrow>
+            <Eyebrow>{t('ecoEthosEyebrow')}</Eyebrow>
             <h2 className="mt-5 font-display text-4xl font-light leading-tight text-ink md:text-5xl">
-              The AKARRA Standard
+              {t('ecoStandardTitle')}
             </h2>
             <Paragraph className="measure mt-6">{get('ecosystem', 'standard_body')}</Paragraph>
 
@@ -139,7 +162,7 @@ export default function Ecosystem({ canonicalUrl }) {
 
       <section className="section pt-0">
         <div className="shell">
-          <SectionHead eyebrow="Nilai" title="Lima Nilai yang Kami Pegang" />
+          <SectionHead eyebrow={t('ecoValuesEyebrow')} title={t('ecoValuesTitle')} />
           <div className="mt-12">
             <ValuesGrid items={list('ecosystem', 'values')} columns={5} />
           </div>
@@ -147,7 +170,7 @@ export default function Ecosystem({ canonicalUrl }) {
       </section>
 
       <StatementBlock
-        eyebrow="Looking Forward"
+        eyebrow={t('ecoForwardEyebrow')}
         title={get('ecosystem', 'vision_title')}
         body={get('ecosystem', 'vision_body')}
         items={list('ecosystem', 'mission')}

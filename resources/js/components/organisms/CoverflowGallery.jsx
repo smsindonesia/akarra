@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import Figure from '../atoms/Figure'
+import SlideButton from '../atoms/SlideButton'
 
 const MAX_PHOTOS = 10
 const SLIDE_INTERVAL_MS = 3000
@@ -172,7 +173,7 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
     >
       <div
         className="relative mx-auto aspect-[16/10] [transform-style:preserve-3d]"
-        style={{ width: 'clamp(220px, 62%, 620px)' }}
+        style={{ width: 'clamp(240px, 70%, 620px)' }}
       >
         {photos.map((src, i) => {
           const v = circularOffset(i, index, photos.length) - liveOffset
@@ -208,26 +209,20 @@ export default function CoverflowGallery({ images = [], alt = '' }) {
       </div>
 
       {showControls && (
-        <>
-          <button
-            type="button"
-            data-gallery-control
-            onClick={() => goTo(index - 1)}
-            aria-label="Foto sebelumnya"
-            className="absolute left-1 top-1/2 z-[200] grid h-9 w-9 -translate-y-1/2 place-items-center border border-ink/20 bg-canvas/80 text-ink backdrop-blur-sm transition-colors hover:bg-canvas md:left-3"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            data-gallery-control
-            onClick={() => goTo(index + 1)}
-            aria-label="Foto berikutnya"
-            className="absolute right-1 top-1/2 z-[200] grid h-9 w-9 -translate-y-1/2 place-items-center border border-ink/20 bg-canvas/80 text-ink backdrop-blur-sm transition-colors hover:bg-canvas md:right-3"
-          >
-            ›
-          </button>
-        </>
+        <div className="mt-10 flex items-center justify-center gap-6">
+          <SlideButton direction="prev" data-gallery-control onClick={() => goTo(index - 1)} />
+          <div className="flex w-44 items-center gap-3" aria-live="polite">
+            <span className="font-display text-lg tabular-nums text-ink">{String(index + 1).padStart(2, '0')}</span>
+            <span className="relative h-px flex-1 bg-ink/15" aria-hidden="true">
+              <span
+                className="absolute inset-y-0 left-0 bg-gold transition-[width] duration-700 ease-[var(--ease-editorial)]"
+                style={{ width: `${((index + 1) / photos.length) * 100}%` }}
+              />
+            </span>
+            <span className="font-display text-lg tabular-nums text-ink/40">{String(photos.length).padStart(2, '0')}</span>
+          </div>
+          <SlideButton direction="next" data-gallery-control onClick={() => goTo(index + 1)} />
+        </div>
       )}
     </div>
   )

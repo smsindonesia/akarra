@@ -6,6 +6,7 @@ import PageHero from '../components/organisms/PageHero'
 import Seo from '../components/atoms/Seo'
 import PublicLayout from '../Layouts/PublicLayout'
 import useReveal from '../hooks/useReveal'
+import { useLanguage } from '../context/LanguageContext'
 import { useContent } from '../hooks/useContent'
 import { breadcrumbJsonLd } from '../lib/seo'
 
@@ -28,6 +29,7 @@ function PullQuote({ children }) {
 
 export default function Founders({ canonicalUrl }) {
   const { get, list } = useContent()
+  const { t } = useLanguage()
 
   const people = list('founders', 'people')
 
@@ -56,7 +58,7 @@ export default function Founders({ canonicalUrl }) {
             <FounderCard
               {...people[0]}
               quote={people[0].quote}
-              legacyTitle={people[0].legacy_body ? 'Building Legacies' : null}
+              legacyTitle={people[0].legacy_body ? t('foundersLegacyTitle') : null}
               legacyBody={people[0].legacy_body}
             />
           </div>
@@ -72,7 +74,7 @@ export default function Founders({ canonicalUrl }) {
               {...people[1]}
               reverse
               quote={people[1].quote}
-              legacyTitle={people[1].legacy_body ? 'Building Legacies' : null}
+              legacyTitle={people[1].legacy_body ? t('foundersLegacyTitle') : null}
               legacyBody={people[1].legacy_body}
             />
           </div>

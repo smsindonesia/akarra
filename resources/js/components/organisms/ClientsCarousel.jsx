@@ -5,8 +5,7 @@ import { useLanguage } from '../../context/LanguageContext'
 
 /**
  * Strip logo klien yang bergeser otomatis tanpa henti (marquee) — beda dari
- * CoverflowGallery (satu foto besar di tengah bergantian): logo kecil dan
- * seragam lebih pas ditampilkan sebagai barisan berjalan.
+ * CoverflowGallery (satu foto besar di tengah bergantian): logo seragam lebih pas ditampilkan sebagai barisan berjalan.
  *
  * Daftar logo digandakan sekali supaya track sepanjang 200% bisa
  * translateX(-50%) tanpa lompatan saat loop (lihat .animate-marquee di
@@ -25,7 +24,12 @@ export default function ClientsCarousel({ logos = [] }) {
 
   if (items.length === 0) return null
 
-  const track = reducedMotion ? items : [...items, ...items]
+  // Satu putaran minimal ~8 logo supaya strip selalu memenuhi layar lebar
+  // (dengan 3–4 logo saja, separuh kanan layar sempat kosong). Lalu
+  // digandakan untuk loop -50% yang mulus.
+  const round = []
+  while (round.length < Math.max(8, items.length)) round.push(...items)
+  const track = reducedMotion ? items : [...round, ...round]
 
   return (
     <section className="section">
@@ -39,18 +43,21 @@ export default function ClientsCarousel({ logos = [] }) {
         <div
           className={
             reducedMotion
-              ? 'flex flex-wrap items-center justify-center gap-16'
-              : 'animate-marquee flex w-max items-center gap-16 hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]'
+              ? 'flex flex-wrap items-center justify-center'
+              : 'animate-marquee flex w-max items-center hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]'
           }
         >
           {track.map((logo, i) => (
-            <img
-              key={i}
-              src={logo}
-              alt=""
-              loading="lazy"
-              className="h-10 w-auto shrink-0 object-contain opacity-50 grayscale transition-[opacity,filter] duration-300 hover:opacity-100 hover:grayscale-0 md:h-12"
-            />
+            // Kotak seragam + padding (bukan gap) supaya jarak antar logo sama
+            // persis dan loop -50% tidak meleset. Logo tampil berwarna penuh.
+            <div key={i} className="flex h-20 w-40 shrink-0 items-center justify-center px-6 md:h-28 md:w-56 md:px-8" aria-hidden={i >= items.length}>
+              <img
+                src={logo}
+                alt=""
+                draggable={false}
+                className="max-h-full max-w-full object-contain transition-transform duration-300 hover:scale-105"
+              />
+            </div>
           ))}
         </div>
       </div>

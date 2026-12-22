@@ -109,13 +109,13 @@ export default function PageHero({
           )}
 
           {ctaLabel && (
-            <div className={`animate-fade-up mt-12 flex flex-wrap gap-6 ${isLanding ? '' : 'justify-center'}`}>
-              <Button to={ctaTo ?? `${route('home')}#kolaborasi`} variant={ctaVariant}>
+            <div className={`animate-fade-up mt-12 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-6 ${isLanding ? '' : 'sm:justify-center'}`}>
+              <Button to={ctaTo ?? `${route('home')}#kolaborasi`} variant={ctaVariant} className="w-full sm:w-auto">
                 {ctaLabel}
               </Button>
 
               {secondaryCtaLabel && (
-                <Button to={secondaryCtaTo ?? `${route('home')}#kolaborasi`} variant="outlineMuted">
+                <Button to={secondaryCtaTo ?? `${route('home')}#kolaborasi`} variant="outlineMuted" className="w-full sm:w-auto">
                   {secondaryCtaLabel}
                 </Button>
               )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import Figure from '../atoms/Figure'
+import SlideButton from '../atoms/SlideButton'
 
 const SLIDE_INTERVAL_MS = 4000
 
@@ -65,22 +66,8 @@ export default function AutoSlideGallery({ images = [], alt = '', ratio = 'aspec
 
       {showControls && (
         <>
-          <button
-            type="button"
-            onClick={() => goTo(index - 1)}
-            aria-label="Foto sebelumnya"
-            className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center border border-ivory/40 bg-dark/30 text-ivory backdrop-blur-sm transition-colors hover:bg-dark/60"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo(index + 1)}
-            aria-label="Foto berikutnya"
-            className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center border border-ivory/40 bg-dark/30 text-ivory backdrop-blur-sm transition-colors hover:bg-dark/60"
-          >
-            ›
-          </button>
+          <SlideButton direction="prev" tone="dark" onClick={() => goTo(index - 1)} className="absolute left-4 top-1/2 -translate-y-1/2" />
+          <SlideButton direction="next" tone="dark" onClick={() => goTo(index + 1)} className="absolute right-4 top-1/2 -translate-y-1/2" />
 
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
             {images.map((_, i) => (
@@ -90,8 +77,8 @@ export default function AutoSlideGallery({ images = [], alt = '', ratio = 'aspec
                 onClick={() => goTo(i)}
                 aria-label={`Ke foto ${i + 1}`}
                 aria-current={i === index}
-                className={`h-1.5 w-1.5 rounded-full transition-all ${
-                  i === index ? 'w-4 bg-ivory' : 'bg-ivory/50 hover:bg-ivory/80'
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  i === index ? 'w-5 bg-ivory' : 'w-1.5 bg-ivory/50 hover:bg-ivory/80'
                 }`}
               />
             ))}
