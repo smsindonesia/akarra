@@ -13,10 +13,11 @@ import PublicLayout from '../Layouts/PublicLayout'
 import useReveal from '../hooks/useReveal'
 import { useContent } from '../hooks/useContent'
 import { breadcrumbJsonLd } from '../lib/seo'
+import { useLanguage } from '../context/LanguageContext'
 
-function LabsCard({ title, body, large = false }) {
+function LabsCard({ title, body }) {
   return (
-    <div className={`flex flex-col items-center border border-line/50 bg-sand p-8 text-center md:p-10 ${large ? '' : ''}`}>
+    <div className={`flex flex-col items-center border border-line bg-white/50 p-8 text-center transition-colors duration-300 hover:border-gold/40 md:p-10`}>
       <Icon name={pickIcon(title)} className="h-10 w-10 text-gold md:h-12 md:w-12" />
       <h3 className="mt-6 font-display text-2xl font-normal text-ink">{title}</h3>
       <p className="mt-3 max-w-xs text-[14px] leading-[1.7] text-muted">{body}</p>
@@ -26,6 +27,7 @@ function LabsCard({ title, body, large = false }) {
 
 export default function Products({ canonicalUrl }) {
   const { get, list } = useContent()
+  const { t } = useLanguage()
   const ref = useReveal()
   const products = list('products', 'items')
   const labs = list('products', 'labs')
@@ -55,7 +57,7 @@ export default function Products({ canonicalUrl }) {
         <div className="shell">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-xl">
-              <Eyebrow>Bespoke Collections</Eyebrow>
+              <Eyebrow>{t('productsBespokeEyebrow')}</Eyebrow>
               <h2 className="mt-4 font-display text-4xl font-light leading-tight text-ink md:text-5xl">
                 {get('products', 'textile_title')}
               </h2>
@@ -65,7 +67,7 @@ export default function Products({ canonicalUrl }) {
             </div>
 
             <Button to={route('services')} variant="quiet">
-              View Collection
+              {t('productsViewCollection')}
             </Button>
           </div>
 
@@ -91,7 +93,7 @@ export default function Products({ canonicalUrl }) {
       {labs.length > 0 && (
         <section className="section">
           <div className="shell">
-            <SectionHead eyebrow="Creative Portfolios" title={get('products', 'labs_title')} align="center" />
+            <SectionHead eyebrow={t('productsLabsEyebrow')} title={get('products', 'labs_title')} align="center" />
 
             <div className="mt-14 grid gap-8">
               <div className="grid gap-8 md:grid-cols-2">
@@ -112,7 +114,7 @@ export default function Products({ canonicalUrl }) {
                     <h3 className="font-display text-3xl font-normal text-ink">{whitepaper.title}</h3>
                     <p className="pt-2 text-[15px] leading-[1.6] text-muted">{whitepaper.body}</p>
                     <Button to={route('services')} variant="quiet" className="mt-4 self-start">
-                      View Whitepaper
+                      {t('productsViewWhitepaper')}
                     </Button>
                   </div>
                 </div>
@@ -123,15 +125,15 @@ export default function Products({ canonicalUrl }) {
       )}
 
       <StatementBlock
-        eyebrow="Digital Impact"
+        eyebrow={t('productsDigitalEyebrow')}
         title={get('products', 'digital_title')}
         body={get('products', 'digital_body')}
         items={digitalItems}
         numbered
       >
         <div className="mt-10">
-          <Button to={route('services')} variant="solid">
-            Scale Your Impact
+          <Button to={route('services')} variant="outlineAccentInvert">
+            {t('productsScaleImpact')}
           </Button>
         </div>
       </StatementBlock>

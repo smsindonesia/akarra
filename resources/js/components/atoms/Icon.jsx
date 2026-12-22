@@ -68,11 +68,13 @@ const paths = {
     </>
   ),
   mark: <path d="M12 3l7 9-7 9-7-9 7-9z" />,
+  chevronLeft: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  chevronRight: <path d="M9.5 5.5L16 12l-6.5 6.5" />,
 }
 
-export default function Icon({ name = 'mark', className = 'h-6 w-6' }) {
+export default function Icon({ name = 'mark', className = 'h-6 w-6', strokeWidth = 1.2, round = false }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap={round ? 'round' : undefined} strokeLinejoin={round ? 'round' : undefined} aria-hidden="true">
       {paths[name] ?? paths.mark}
     </svg>
   )

@@ -36,13 +36,13 @@ export default function ClosingCta({
           </Paragraph>
         )}
 
-        <div className="mt-12 flex flex-wrap justify-center gap-6">
-          <Button to={to} variant="solid">
+        <div className="mx-auto mt-12 flex max-w-sm flex-col gap-4 sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-6">
+          <Button to={to} variant="solid" className="w-full sm:w-auto">
             {label}
           </Button>
 
           {secondaryLabel && (
-            <Button to={secondaryTo ?? to} variant={isDark ? 'outlineInvert' : 'outlineMuted'}>
+            <Button to={secondaryTo ?? to} variant={isDark ? 'outlineInvert' : 'outlineMuted'} className="w-full sm:w-auto">
               {secondaryLabel}
             </Button>
           )}

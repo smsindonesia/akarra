@@ -3,7 +3,6 @@ import Button from '../components/atoms/Button'
 import CoverflowGallery from '../components/organisms/CoverflowGallery'
 import ClosingCta from '../components/organisms/ClosingCta'
 import Display from '../components/atoms/Display'
-import Divider from '../components/atoms/Divider'
 import Eyebrow from '../components/atoms/Eyebrow'
 import Figure from '../components/atoms/Figure'
 import Icon, { pickIcon } from '../components/atoms/Icon'
@@ -22,6 +21,7 @@ import { breadcrumbJsonLd } from '../lib/seo'
  * berpoin — sesuai referensi ("01 / INFRASTRUCTURE", "02 / IDENTITY").
  */
 function Pillar({ pillar, index }) {
+  const { t } = useLanguage()
   const ref = useReveal()
   const reverse = index % 2 === 1
 
@@ -70,8 +70,8 @@ function Pillar({ pillar, index }) {
           )}
 
           <div className="mt-10">
-            <Button to={`${route('home')}#kolaborasi`} variant="solid">
-              Inquire for Bespoke Solutions
+            <Button to={`${route('home')}#kolaborasi`} variant="outline">
+              {t('servicesInquire')}
             </Button>
           </div>
         </div>
@@ -205,12 +205,10 @@ export default function Services({ canonicalUrl }) {
 
         <div className="shell mt-14 flex justify-center">
           <Button to={`${route('home')}#kolaborasi`} variant="outlineAccentInvert">
-            Inquire for Bespoke Solutions
+            {t('servicesInquire')}
           </Button>
         </div>
       </section>
-
-      <Divider />
 
       <WhyList title={get('services', 'why_title')} items={list('services', 'why_items')} />
 
