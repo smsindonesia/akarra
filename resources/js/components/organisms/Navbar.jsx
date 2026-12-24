@@ -33,7 +33,7 @@ export default function Navbar() {
         }`}
       >
         <div className="shell flex h-20 items-center justify-between">
-          <Logo />
+          <Logo size="lg" />
 
           <nav className="hidden items-center gap-6 lg:flex xl:gap-8" aria-label={t('mainNavigation')}>
             <NavLinks items={items} />
