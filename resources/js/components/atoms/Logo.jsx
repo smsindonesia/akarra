@@ -10,8 +10,8 @@ import { useLanguage } from '../../context/LanguageContext'
 const sizes = {
   md: { text: 'text-xl', mark: 'h-4 w-4' },
   lg: {
-    text: 'text-2xl xl:text-3xl 2xl:text-4xl',
-    mark: 'h-11 w-11 sm:h-12 sm:w-12 xl:h-14 xl:w-14 2xl:h-16 2xl:w-16',
+    text: 'text-xl sm:text-2xl 2xl:text-[2rem]',
+    mark: 'h-9 w-9 sm:h-10 sm:w-10 xl:h-11 xl:w-11 2xl:h-12 2xl:w-12',
   },
 }
 
