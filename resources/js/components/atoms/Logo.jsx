@@ -7,7 +7,7 @@ import { useLanguage } from '../../context/LanguageContext'
 // footer dan drawer tetap "md" karena ruangnya lebih sempit.
 const sizes = {
   md: { text: 'text-xl', mark: 'h-8 w-8' },
-  lg: { text: 'text-xl sm:text-2xl', mark: 'h-11 w-11 sm:h-12 sm:w-12' },
+  lg: { text: 'text-2xl xl:text-3xl', mark: 'h-14 w-14 sm:h-16 sm:w-16' },
 }
 
 export default function Logo({ tone = 'ink', size = 'md', className = '' }) {
